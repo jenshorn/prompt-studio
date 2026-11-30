@@ -57,6 +57,7 @@ export const createKanbanRendererQuery = (input: {
         state.resource ?? resource,
         { signal, pageParams: state.pageParams },
       );
+      signal.throwIfAborted();
       const result = isQueryResult(value) ? value : undefined;
       if (metadataOnly) return { rows: [], page: result?.page };
       const wireRows = Array.isArray(value) ? value : (result?.rows ?? []);
