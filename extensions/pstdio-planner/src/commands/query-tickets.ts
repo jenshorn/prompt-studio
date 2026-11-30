@@ -1,19 +1,20 @@
 import type { KanbanRendererQueryParams } from "@pstdio/sdk/extensions";
 import { defineCommand, params } from "@pstdio/sdk/extensions";
-import { queryTicketPage } from "../data/query-ticket-page";
+import { queryTicketPage, type TicketBoardQuery } from "../data/query-ticket-page";
 import { readTicketBoardFields } from "../data/ticket-board-fields";
 
 export const queryTickets = queryTicketPage;
 
 export const queryTicketRenderer = async (
   ctx: Parameters<typeof queryTicketPage>[0],
-  input: Partial<KanbanRendererQueryParams> & { fieldsOnly?: true },
+  input: TicketBoardQuery & { fieldsOnly?: true },
 ) => (input.fieldsOnly ? readTicketBoardFields(ctx) : queryTickets(ctx, input, undefined, input.page?.limit === 0));
 
 export const queryTicketsCommand = defineCommand({
   id: "query-tickets",
   title: "Query tickets",
   params: {
+    epicLane: params.json<NonNullable<TicketBoardQuery["epicLane"]>>(),
     filter: params.json<KanbanRendererQueryParams["filter"]>(),
     sorts: params.json<KanbanRendererQueryParams["sorts"]>(),
     page: params.json<KanbanRendererQueryParams["page"]>(),

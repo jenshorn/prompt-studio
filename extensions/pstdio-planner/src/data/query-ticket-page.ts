@@ -1,5 +1,5 @@
 import { readCollectionPage } from "@pstdio/sdk/data";
-import type { KanbanRendererQueryParams } from "@pstdio/sdk/extensions";
+import type { KanbanRendererQueryParams, StoragePredicate } from "@pstdio/sdk/extensions";
 import { attentionPanelTarget } from "../attention-panel";
 import { createTicketRowMapper, statusToColumnConfig } from "./mappers";
 import { readStableTicketPage } from "./read-ticket-page";
@@ -136,14 +136,38 @@ export const readTicketViewPage = async (
   return { ...prepared, result, tickets, projections, reviews, parents };
 };
 
+export interface TicketBoardQuery extends Partial<KanbanRendererQueryParams> {
+  epicLane?: { typeTagId: string; typeOptionId: string; selectedEpicId?: string };
+}
+
+const epicLaneScope = (lane: TicketBoardQuery["epicLane"]): TicketViewSelection => {
+  if (!lane) return {};
+  const epic: StoragePredicate = {
+    test: {
+      each: { get: { field: "tags" }, key: lane.typeTagId },
+      as: "option",
+      mode: "some",
+      where: { op: "eq", args: [{ variable: "option" }, { literal: lane.typeOptionId }] },
+    },
+  };
+  const ordinary: StoragePredicate = { not: epic };
+  return {
+    where: lane.selectedEpicId
+      ? { all: [ordinary, { field: "parentId", op: "eq", value: lane.selectedEpicId }] }
+      : ordinary,
+  };
+};
+
 export const queryTicketPage = (
   ctx: TicketQueryContext,
-  input: Partial<KanbanRendererQueryParams>,
+  input: TicketBoardQuery,
   signal?: AbortSignal,
   includeFilterStatistics = Boolean(input.page),
 ) =>
   readStableTicketPage(
     input.page?.cursor !== undefined || input.page?.revision !== undefined,
-    async () => (await readTicketViewPage(ctx, input, {}, input.page?.fields, includeFilterStatistics)).result,
+    async () =>
+      (await readTicketViewPage(ctx, input, epicLaneScope(input.epicLane), input.page?.fields, includeFilterStatistics))
+        .result,
     signal,
   );
