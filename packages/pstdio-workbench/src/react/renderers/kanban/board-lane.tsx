@@ -34,6 +34,7 @@ export const readLaneWindow = async (
   signal: AbortSignal,
   previous?: LaneWindow,
 ): Promise<LaneWindow> => {
+  if (!columnKeys.length) return { rows: [], cursors: [], complete: true, pages };
   const append = previous && previous.pages + 1 === pages && !previous.complete ? previous : undefined;
   const rows = new Map(append?.rows.map((row) => [row.id, row]));
   const cursors = new Set(append?.cursors);
