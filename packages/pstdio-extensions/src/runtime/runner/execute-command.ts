@@ -7,6 +7,7 @@ import type {
 } from "@pstdio/sdk/extensions";
 import { withRuntimeOperationOrigin } from "pstdio-diagnostics";
 import type { RuntimeCommandRecord, RuntimeMiddlewareRecord } from "../../types/runtime";
+import { allowsBoardLaneInvocation, boardLaneResult } from "./board-lane-invocation";
 import { validateCollectionQueryRequest, validateCollectionQueryResult } from "./collection-query";
 import { readCommandRejection } from "./command-rejection";
 import { createCommandStreamWriter } from "./command-stream";
@@ -177,6 +178,12 @@ const runExtensionCommand = async (
 
   const finalInvocation = middlewareResult.invocation;
 
+  if (!allowsBoardLaneInvocation(state.runtime, record.id, input.projectId, finalInvocation)) {
+    return withNotices(
+      { ok: false, status: "rejected", reason: "Board lane is unavailable in this project or view." },
+      notices,
+    );
+  }
   const validation = validateCommandParams(record.params, finalInvocation.params);
   if (!validation.ok) {
     const rejectedPayload = {
@@ -201,9 +208,10 @@ const runExtensionCommand = async (
   try {
     if (input.signal?.aborted) throw input.signal.reason;
     const ctx = { ...buildCommandCtx(finalInvocation), stream: writer };
-    const value = await asExtension(record.extensionId, record.id, input.projectId, () =>
+    const raw = await asExtension(record.extensionId, record.id, input.projectId, () =>
       record.run(ctx, finalInvocation.params),
     );
+    const value = boardLaneResult(state.runtime, record.id, finalInvocation.params, raw);
     if (streamCancelled(input, scope)) throw scope.signal.reason;
     const elapsedMs = Date.now() - start;
     await state.dispatcher.dispatch(

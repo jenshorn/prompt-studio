@@ -1,6 +1,6 @@
 import type { Localizable } from "../l10n";
 import type { CollectionPage, CollectionPageRequest } from "./collection-page";
-import type { ViewFilterGroup, ViewSort } from "./collection-view";
+import type { ViewFilterGroup, ViewFilterRule, ViewSort } from "./collection-view";
 import type { CommandRef } from "./commands";
 import type { RendererCallback } from "./context";
 import type { Struct } from "./json";
@@ -89,7 +89,38 @@ export interface KanbanRendererSavedView {
   sorts?: ViewSort[];
 }
 
+export interface KanbanLaneSelection {
+  rule: ViewFilterRule;
+  extensionId: string;
+  rowId: string;
+}
+
+export interface KanbanLaneScope {
+  projectId: string;
+  viewId: string;
+  columnKeys: string[];
+}
+
+export interface KanbanLaneQuery extends KanbanLaneScope {
+  cursor?: string;
+  limit: number;
+}
+
+export interface KanbanLanePage {
+  rows: { id: string; columnKey: string; title: string; rule: ViewFilterRule }[];
+  nextCursor: string | null;
+}
+
+export interface KanbanLaneDisclosure extends KanbanLaneScope {
+  rowId: string;
+}
+
+export interface KanbanLaneDetails {
+  fields: { label: string; value: string }[];
+}
+
 export interface KanbanRendererQueryParams {
+  laneSelection?: KanbanLaneSelection;
   /** Return all current attributes and options. The host ignores rows. Only sent to opted-in providers. */
   fieldsOnly?: true;
   /** Present for queryMode: "paged". Apply all view controls before selecting these rows. */

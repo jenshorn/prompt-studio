@@ -42,7 +42,7 @@ import type {
 /** Current host extension API version. `engines.pstdio` declares caret ranges, such as `^0.1.0`. */
 // Stays on 0.x until the API is settled, so a breaking change moves the minor. The version moves at
 // most one step per release; the manifest reference has the change levels.
-export const EXTENSION_API_VERSION = "0.6.1";
+export const EXTENSION_API_VERSION = "0.6.2";
 
 type SchemaParams<TSchema extends ParamObjectSchema | undefined> = TSchema extends ParamObjectSchema
   ? ParamsOf<TSchema>
@@ -323,6 +323,11 @@ export interface PackageManifest {
 
 /** UI surface contributions: views, typed references, and placements. */
 export interface UiContributions {
+  boardLanes?: readonly {
+    target: ViewRef & { extensionId: string };
+    query: CommandRef;
+    disclosure?: CommandRef;
+  }[];
   views?: readonly ViewContribution[];
   viewMenus?: readonly ViewMenuContribution[];
   placements?: readonly PlacementContribution[];

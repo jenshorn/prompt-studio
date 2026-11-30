@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { extensionKanbanRendererRecordSchema } from "./extensions";
+import {
+  extensionKanbanRendererRecordSchema,
+  kanbanLaneDisclosureSchema,
+  kanbanLanePageSchema,
+  kanbanLaneQuerySchema,
+} from "./extensions";
 
 describe("extension kanban renderer contracts", () => {
   test("preserves unknown display metadata so the host can report it", () => {
@@ -42,4 +47,14 @@ describe("extension kanban renderer contracts", () => {
 
     expect(result.success).toBe(false);
   });
+});
+
+test("lane reads are bounded and disclosure addresses one row", () => {
+  const scope = { projectId: "p", viewId: "notes.view.board", columnKeys: ["open"] };
+  expect(kanbanLaneQuerySchema.parse({ ...scope, limit: 10, cursor: "next" }).cursor).toBe("next");
+  for (const limit of [0, 101, 1.5]) expect(kanbanLaneQuerySchema.safeParse({ ...scope, limit }).success).toBe(false);
+  expect(kanbanLaneDisclosureSchema.safeParse(scope).success).toBe(false);
+  expect(kanbanLanePageSchema.safeParse({ rows: [{ title: "Missing identity" }], nextCursor: null }).success).toBe(
+    false,
+  );
 });

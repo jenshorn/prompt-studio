@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { viewFilterGroupSchema, viewSortsSchema } from "./collection-view";
+import { viewFilterGroupSchema, viewFilterRuleSchema, viewSortsSchema } from "./collection-view";
 import { extensionParamObjectSchema } from "./commands";
 import { localizableStringSchema } from "./common";
 import { navigationTargetSchema } from "./navigation-target-metadata";
@@ -107,8 +107,36 @@ const extensionKanbanRendererRowActionSchema = z.object({
   destructive: z.boolean().optional(),
 });
 
+export const kanbanLaneRecordSchema = z.object({
+  extensionId: z.string().min(1),
+  viewId: z.string().min(1),
+  queryHandlerId: z.string().min(1),
+  disclosureHandlerId: z.string().min(1).optional(),
+});
+
+const laneScope = z.object({
+  projectId: z.string().min(1),
+  viewId: z.string().min(1),
+  columnKeys: z.array(z.string()),
+});
+export const kanbanLaneQuerySchema = laneScope.extend({
+  cursor: z.string().optional(),
+  limit: z.number().int().min(1).max(100),
+});
+export const kanbanLaneDisclosureSchema = laneScope.extend({ rowId: z.string().min(1) });
+export const kanbanLanePageSchema = z.object({
+  rows: z
+    .array(z.object({ id: z.string().min(1), columnKey: z.string(), title: z.string(), rule: viewFilterRuleSchema }))
+    .max(100),
+  nextCursor: z.string().nullable(),
+});
+export const kanbanLaneDetailsSchema = z.object({
+  fields: z.array(z.object({ label: z.string(), value: z.string() })),
+});
+
 export const extensionKanbanRendererRecordSchema = extensionRendererRecordBaseSchema.extend({
   kind: z.enum(["kanban", "resourceList"]).optional(),
+  lane: kanbanLaneRecordSchema.optional(),
   queryMode: z.literal("paged").optional(),
   initialPageSize: z.number().int().positive().optional(),
   toolbarActions: z.array(viewToolbarActionRecordSchema).optional(),
