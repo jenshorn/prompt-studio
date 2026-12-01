@@ -20,6 +20,11 @@ export interface PlannerStatus {
   color?: string | null;
 }
 
+export type EpicTypeBinding =
+  | { status: "resolved"; tagId: string; optionId: string }
+  | { status: "select-tag"; candidates: { id: string; name: string }[] }
+  | { status: "select-option"; tagId: string; candidates: { id: string; name: string }[] };
+
 export interface PlannerTagOption {
   id: string;
   name: string;
@@ -87,6 +92,9 @@ export const planner = {
     { tickets: PlannerTicket[]; total: number; cursor: string | null; revision: string }
   >("read-tickets"),
   readStatuses: plannerCommand<Record<string, never>, { statuses: PlannerStatus[] }>("ticket-status.read"),
+  resolveEpicType: plannerCommand<{ tagId?: string; optionId?: string }, EpicTypeBinding>(
+    "ticket-tag.resolve-epic-type",
+  ),
   readTags: plannerCommand<Record<string, never>, { tags: PlannerTag[] }>("ticket-tag.read"),
   // An old ticket number shared by several tickets after an offline merge returns every match.
   getTicket: plannerCommand<{ id: string }, PlannerTicket | PlannerTicket[] | null>("get-ticket"),
