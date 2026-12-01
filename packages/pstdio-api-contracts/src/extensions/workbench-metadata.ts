@@ -19,7 +19,11 @@ import {
 import { workbenchExtensionConnectionRecordSchema } from "./connections";
 import { extensionControlsRendererRecordSchema } from "./controls-renderer";
 import { extensionDataTableRendererRecordSchema } from "./data-table-renderer";
-import { extensionCommandPaletteResourceRecordSchema, extensionKanbanRendererRecordSchema } from "./kanban-renderer";
+import {
+  extensionCommandPaletteResourceRecordSchema,
+  extensionKanbanRendererRecordSchema,
+  kanbanLaneRecordSchema,
+} from "./kanban-renderer";
 import { extensionKeybindingRecordSchema } from "./keybindings";
 import { navigationTargetSchema } from "./navigation-target-metadata";
 import { workbenchExtensionPageRecordSchema } from "./page-metadata";
@@ -282,6 +286,7 @@ export const workbenchExtensionMetadataSchema = z.object({
   placements: z.array(workbenchExtensionPlacementRecordSchema),
   resourceChangeProviders: z.array(resourceChangeProviderMetadataSchema).optional(),
   resourceKinds: z.array(workbenchExtensionResourceKindRecordSchema),
+  boardLanes: z.array(kanbanLaneRecordSchema).optional(),
   resourcePresentations: z.array(resourcePresentationRecordSchema).optional(),
   resourceHierarchyProviders: z
     .array(z.object({ id: z.string(), extensionId: z.string(), resourceKind: resourceKindRefSchema }))

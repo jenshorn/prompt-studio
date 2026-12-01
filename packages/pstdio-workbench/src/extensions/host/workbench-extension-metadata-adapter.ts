@@ -74,6 +74,7 @@ const kanbanRenderers = (metadata: WorkbenchExtensionMetadata): InternalWorkbenc
     return [
       {
         ...body,
+        lane: metadata.boardLanes?.find((lane) => lane.viewId === view.id),
         id: view.id,
         headerViewId: view.header ? contributionRefId(view.header.view) : undefined,
         extensionId: view.extensionId,

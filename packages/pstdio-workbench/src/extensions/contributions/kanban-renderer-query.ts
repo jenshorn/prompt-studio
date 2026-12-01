@@ -11,6 +11,22 @@ import {
   toWorkbenchRow,
 } from "./kanban-renderer-contribution-helpers";
 
+const laneQueryFilter = (record: WorkbenchExtensionKanbanRendererRecord, state: KanbanRendererQueryState) => {
+  const selection = state.laneSelection;
+  const lane = record.lane;
+  if (!selection || !lane || lane.viewId !== record.id || lane.extensionId !== selection.extensionId)
+    return { filter: state.filter };
+  const { conjunction, rules, groups = [] } = state.filter;
+  return {
+    laneSelection: selection,
+    filter: {
+      conjunction: "and",
+      rules: [selection.rule],
+      groups: [...(rules.length ? [{ conjunction, rules }] : []), ...groups],
+    },
+  };
+};
+
 export const createKanbanRendererQuery = (input: {
   context: WorkbenchExtensionCommandContext;
   record: WorkbenchExtensionKanbanRendererRecord;
@@ -33,8 +49,8 @@ export const createKanbanRendererQuery = (input: {
         record,
         record.queryHandlerId,
         {
+          ...laneQueryFilter(record, state),
           settings: state.settings,
-          filter: state.filter,
           sorts: state.sorts,
           ...(state.page && { page: state.page }),
         },

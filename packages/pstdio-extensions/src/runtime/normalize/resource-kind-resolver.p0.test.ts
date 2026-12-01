@@ -4,6 +4,7 @@ import {
   defineCommand,
   defineExtension,
   defineResourceKind,
+  defineView,
   viewDataEvents,
   workbenchResourceKinds,
 } from "@pstdio/sdk/extensions";
@@ -142,4 +143,76 @@ test("qualifies related opening commands and accepts only the defining owner's c
     "extension_resource_kind_resolver_invalid",
     "extension_resource_kind_resolver_invalid",
   ]);
+});
+
+test("companion lane handlers require the authorized project and enabled target board", async () => {
+  const runs: string[] = [];
+  const query = defineCommand({
+    id: "rows",
+    title: "Rows",
+    run: async () => {
+      runs.push("rows");
+      return {
+        rows: [
+          { id: "a", title: "Label", columnKey: "open", rule: { attributeId: "parent", condition: "is", value: "a" } },
+        ],
+        nextCursor: null,
+      };
+    },
+  });
+  const disclosure = defineCommand({
+    id: "details",
+    title: "Details",
+    run: async () => {
+      runs.push("details");
+      return { fields: [] };
+    },
+  });
+  const boards = ["one", "two"].map((id) =>
+    defineView({ id, title: id, body: { kind: "kanban", query: async () => ({ rows: [] }) } }),
+  );
+  const companion = source(
+    "labels",
+    defineExtension({
+      commands: [query, disclosure],
+      boardLanes: [
+        {
+          target: { extensionId: "pstdio.notes", kind: "view", id: "one" },
+          query: query.ref,
+          disclosure: disclosure.ref,
+        },
+      ],
+    }),
+  );
+  const runtime = normalizeExtensionSources([companion, source("notes", defineExtension({ views: boards }))]);
+  const { createCommandRunner } = await import("../runner/runner");
+  const { makeStorage, stubEnvironment } = await import("../runner/runner.test-fixture");
+  const runner = createCommandRunner(runtime, { buildEnvironment: () => stubEnvironment(makeStorage().api) });
+  expect(runtime.boardLanes).toHaveLength(1);
+  const lane = runtime.boardLanes![0]!;
+  for (const commandId of [lane.queryHandlerId, lane.disclosureHandlerId!]) {
+    const params = { viewId: lane.viewId, projectId: "p", columnKeys: ["open"], limit: 1, rowId: "a" };
+    expect((await runner.execute({ commandId, projectId: "other", params })).ok).toBe(false);
+    expect(
+      (await runner.execute({ commandId, projectId: "p", params: { ...params, viewId: runtime.views[1]!.id } })).ok,
+    ).toBe(false);
+    expect((await runner.execute({ commandId, projectId: "p", params })).ok).toBe(true);
+  }
+  expect(runs).toEqual(["rows", "details"]);
+  const wrongColumns = await runner.execute({
+    commandId: lane.queryHandlerId,
+    projectId: "p",
+    params: { viewId: lane.viewId, projectId: "p", columnKeys: ["closed"], limit: 1 },
+  });
+  expect(wrongColumns.ok).toBe(false);
+  for (const boardLanes of [{}, [null]]) {
+    const malformed = source("broken", defineExtension({ boardLanes: boardLanes as never }));
+    const recovered = normalizeExtensionSources([
+      malformed,
+      companion,
+      source("notes", defineExtension({ views: boards })),
+    ]);
+    expect(recovered.boardLanes).toHaveLength(1);
+    expect(recovered.diagnostics.some((entry) => entry.code === "invalid_board_lane")).toBe(true);
+  }
 });

@@ -5,6 +5,7 @@ import type { LoadedExtensionSource } from "../loader";
 import { createAccumulator, createRegistryIndex } from "./accumulator";
 import { registerAppearance } from "./appearance";
 import { registerArtifactMounts } from "./artifact-mounts";
+import { normalizeBoardLanes } from "./board-lanes";
 import { registerCommandPaletteResources } from "./command-palette-resources";
 import { registerCommands } from "./commands";
 import { collectCompositionContributions, validateCompositionRelationships } from "./composition";
@@ -137,6 +138,7 @@ export const normalizeExtensionSources = (
   validateViewHeaders(runtime);
   validatePageNavigationTargets(runtime);
   normalizeResourcePresentations(runtime);
+  normalizeBoardLanes(runtime);
 
   return runtime;
 };
