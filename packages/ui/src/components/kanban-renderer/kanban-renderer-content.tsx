@@ -137,7 +137,6 @@ export const KanbanRendererContent = (props: KanbanRendererContentProps) => {
   if (listItems.length > 0) {
     return (
       <>
-        {boardColumns.length === 0 && props.renderLane?.(boardColumns)}
         {filterMessage}
         <KanbanRendererList
           onLoadMore={props.onLoadMore}
