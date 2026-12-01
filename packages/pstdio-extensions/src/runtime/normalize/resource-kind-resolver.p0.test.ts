@@ -184,6 +184,12 @@ test("companion lane handlers require the authorized project and enabled target 
       ],
     }),
   );
+  const isolated = normalizeExtensionSources([companion], [], { isolatedSource: true });
+  expect(isolated.diagnostics.filter((item) => item.code === "invalid_board_lane")).toEqual([]);
+  expect(isolated.boardLanes).toHaveLength(0);
+  expect(normalizeExtensionSources([companion]).diagnostics.some((item) => item.code === "invalid_board_lane")).toBe(
+    true,
+  );
   const runtime = normalizeExtensionSources([companion, source("notes", defineExtension({ views: boards }))]);
   const { createCommandRunner } = await import("../runner/runner");
   const { makeStorage, stubEnvironment } = await import("../runner/runner.test-fixture");

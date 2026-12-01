@@ -135,7 +135,7 @@ export const loadExtensionSourceRuntime = async (sourcePath: string) => {
     throw new Error(first?.message ?? `Failed to load extension at ${sourcePath}`);
   }
 
-  return normalizeExtensionSources([source], diagnostics);
+  return normalizeExtensionSources([source], diagnostics, { isolatedSource: true });
 };
 
 export const readExtensionSourceMetadata = (sourcePath: string) => {
@@ -267,7 +267,7 @@ export const checkExtensionSource = async (
 
   try {
     const loaded = toLoadedExtension(source, diagnostics);
-    const runtime = normalizeExtensionSources([source]);
+    const runtime = normalizeExtensionSources([source], [], { isolatedSource: true });
     populateCheckFromRuntime(check, runtime, options);
     for (const extension of check.extensions)
       extension.sourcePath = join(sourcePath, relative(source.packagePath, source.sourcePath));

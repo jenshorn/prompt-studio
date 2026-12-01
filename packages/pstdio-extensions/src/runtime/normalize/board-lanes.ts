@@ -3,7 +3,7 @@ import { refreshEventIds } from "../../workbench/metadata/workbench-extension-me
 import { createDiagnostic } from "../diagnostics";
 import type { Accumulator } from "./accumulator";
 
-export const normalizeBoardLanes = (runtime: Accumulator) => {
+export const normalizeBoardLanes = (runtime: Accumulator, isolatedSource = false) => {
   const claims = runtime.extensions.flatMap(({ id: extensionId, definition }) => {
     const lanes = definition.boardLanes;
     if (lanes === undefined) return [];
@@ -41,20 +41,28 @@ export const normalizeBoardLanes = (runtime: Accumulator) => {
       ).length === 1;
     if (
       lane.target?.kind === "view" &&
-      view?.contribution.body.kind === "kanban" &&
       unique &&
       queryHandlerId &&
       (!lane.disclosure || (disclosureHandlerId && disclosureHandlerId !== queryHandlerId))
     ) {
-      return [
-        {
-          extensionId,
-          viewId: view.id,
-          queryHandlerId,
-          disclosureHandlerId,
-          ...(lane.refreshEvents && { refreshEventIds: refreshEventIds(lane.refreshEvents, extensionId) }),
-        },
-      ];
+      if (
+        isolatedSource &&
+        !view &&
+        lane.target.extensionId &&
+        lane.target.extensionId !== extensionId &&
+        lane.target.id
+      )
+        return [];
+      if (view?.contribution.body.kind === "kanban")
+        return [
+          {
+            extensionId,
+            viewId: view.id,
+            queryHandlerId,
+            disclosureHandlerId,
+            ...(lane.refreshEvents && { refreshEventIds: refreshEventIds(lane.refreshEvents, extensionId) }),
+          },
+        ];
     }
     runtime.diagnostics.push(
       createDiagnostic({
