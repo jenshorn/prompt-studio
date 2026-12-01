@@ -55,7 +55,7 @@ test("lane reads are bounded and disclosure addresses one row", () => {
   const filter = { conjunction: "and", rules: [] };
   const sorts = [{ attributeId: "created", direction: "desc" }];
   expect(kanbanLaneQuerySchema.parse({ ...scope, filter, sorts, limit: 1 })).toMatchObject({ filter, sorts });
-  const baseRule = { attributeId: "type", condition: "is-none-of", value: ["epic"] };
+  const baseRule = { attributeId: "type", condition: "is-none-of" as const, value: ["epic"] };
   expect(kanbanLanePageSchema.parse({ rows: [], nextCursor: null, baseRule }).baseRule).toEqual(baseRule);
   for (const limit of [0, 101, 1.5]) expect(kanbanLaneQuerySchema.safeParse({ ...scope, limit }).success).toBe(false);
   expect(kanbanLaneDisclosureSchema.safeParse(scope).success).toBe(false);
