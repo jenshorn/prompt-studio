@@ -35,7 +35,7 @@ async function expectLaneTotals(ctx: ReturnType<typeof makeCommandContext>) {
   const scoped = await queryTicketRenderer(ctx, {
     laneBase,
     laneSelection,
-    page: { fields: ["title"], search: "Match", limit: 2 },
+    page: { fields: ["title"], search: "Match", limit: 2, offset: 0 },
     filter: {
       conjunction: "and",
       rules: [{ attributeId: "priority", condition: "is-any-of", value: ["default-priority-high"] }],
