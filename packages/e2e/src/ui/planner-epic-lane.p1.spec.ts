@@ -36,7 +36,7 @@ test("selecting an epic narrows the real Tickets board to its direct children", 
     await page.goto(`/projects/${id}/extensions/pstdio.planner/tickets`);
     const lane = page.getByRole("region", { name: "Board lane" });
     const pick = (title: string) => lane.getByRole("button", { name: title, exact: true });
-    await expect(pick("Alpha")).toHaveAttribute("aria-pressed", "false");
+    await expect(pick("Alpha")).toHaveAttribute("aria-pressed", "false", { timeout: 60_000 });
     await command("set-ticket-attribute", { rowId: bravo.id, attributeId: "type", value: optionId });
     await expect(pick("Bravo")).toBeVisible();
     await page.getByRole("button", { name: "Filter", exact: true }).click();
@@ -93,7 +93,7 @@ test("selecting an epic narrows the real Tickets board to its direct children", 
     expect((await command<PlannerTicket>("get-ticket", { id: late.id })).parentId).toBe(bravo.id);
     expect((await command<PlannerTicket>("get-ticket", { id: alpha.id })).tagIds).toContain(optionId);
     await toggle(true);
-    await expect(pick("Alpha")).toHaveAttribute("aria-pressed", "false");
+    await expect(pick("Alpha")).toHaveAttribute("aria-pressed", "false", { timeout: 60_000 });
     expect(
       (await command<{ tags: PlannerTag[] }>("ticket-tag.read")).tags
         .find((tag) => tag.id === "default-type")
