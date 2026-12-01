@@ -39,6 +39,7 @@ import { migrateTicketOutcomesCommand } from "./migrate-ticket-outcomes";
 import { nextTicketsCommand } from "./next-tickets";
 import { openTicketsCommand } from "./open-tickets";
 import { pullTicketCommand } from "./pull-ticket";
+import { queryEpicRowsCommand, readEpicDetailsCommand } from "./query-epic-rows";
 import { queryTicketsCommand } from "./query-tickets";
 import { readTicketAttachmentCommand } from "./read-ticket-attachment";
 import { readTicketsCommand } from "./read-tickets";
@@ -184,6 +185,8 @@ export const plannerCommands = [
   proposalRefinedCommand,
   approveProposalCommand,
   breakIntoSubTicketsCommand,
+  queryEpicRowsCommand,
+  readEpicDetailsCommand,
   queryTicketsCommand,
   readTicketsCommand,
   listTicketsCommand,
