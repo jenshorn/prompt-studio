@@ -86,12 +86,13 @@ const plannerCommand = commandRef.forExtension({ publisher: "pstdio", name: "pla
 // This module owns the planner's public command contract. Consumers import these
 // references instead of repeating the planner identity or command ids.
 export interface EpicQueryScope {
+  typeTagId?: string;
   /** The Epic option ID in Planner's Type tag. Project comes from the command context. */
   epicOptionId: string;
   /** Visible status column keys, including "No status" for unassigned tickets. */
   columnKeys?: string[];
   /** Each scope defaults to false. Use "all" to include both states. */
-  archived?: boolean | "all";
+  archived?: boolean | "all" | "none";
   draft?: boolean | "all";
 }
 

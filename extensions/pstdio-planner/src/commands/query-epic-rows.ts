@@ -15,9 +15,10 @@ import { prepareTicketViewQuery } from "../data/ticket-view-selection";
 import type { EpicQueryScope } from "../public-command-refs";
 
 const scopeParams = {
+  typeTagId: params.text(),
   epicOptionId: params.text({ required: true }),
   columnKeys: params.json<string[]>(),
-  archived: params.json<boolean | "all">(),
+  archived: params.json<boolean | "all" | "none">(),
   draft: params.json<boolean | "all">(),
 };
 
@@ -29,7 +30,8 @@ const prepareScope = async (ctx: CommandContext, input: EpicQueryScope) => {
   for (const field of ["draft", "archived"] as const) {
     if (input[field] !== "all") visibility.push({ field, op: input[field] === true ? "eq" : "ne", value: true });
   }
-  const typed = ticketHasTag("default-type", input.epicOptionId);
+  if (input.archived === "none") visibility.push({ field: "id", op: "in", value: [] });
+  const typed = ticketHasTag(input.typeTagId ?? "default-type", input.epicOptionId);
   const epic: StoragePredicate[] = [...visibility, typed];
   if (input.columnKeys) {
     const any: StoragePredicate[] = [

@@ -139,13 +139,14 @@ export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
     provider,
   );
   const ownerKey = rendererReadKey(placement);
-  const { renderLane, laneKey, laneSelection } = useBoardLane(
+  const { renderLane, laneKey, laneSelection, laneBase } = useBoardLane(
     workbench,
     ownerKey,
     storageKey,
     resource,
     settings,
     plannerTickets,
+    { filter, sorts },
     contribution,
   );
   const pageAttributes = useKanbanPageAttributes(
@@ -153,7 +154,16 @@ export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
     declaredAttributes,
   );
   const pages = useRendererPages<KanbanRendererRow>({
-    identity: rendererQueryKey([contribution.id, resource, pageSettings, filter, sorts, pageParams, laneSelection]),
+    identity: rendererQueryKey([
+      contribution.id,
+      resource,
+      pageSettings,
+      filter,
+      sorts,
+      pageParams,
+      laneSelection,
+      laneBase,
+    ]),
     scope: storageKey,
     fields: kanbanPageFields(pageAttributes.attributes, pageSettings),
     searchFields: kanbanSearchFields(settings),
@@ -177,6 +187,7 @@ export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
       contribution.queryScope,
       resource,
       laneSelection,
+      laneBase,
       pageSettings,
       filter,
       sorts,
@@ -186,6 +197,7 @@ export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
     ]),
     refreshKey: rendererQueryKey([
       laneKey,
+      laneBase,
       pageSettings,
       filter,
       sorts,
@@ -193,7 +205,7 @@ export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
       ...(paged ? [pages.refreshKey] : []),
     ]),
   };
-  const state = { laneSelection, settings, filter, sorts, pageParams, resource: placement.resource };
+  const state = { laneBase, laneSelection, settings, filter, sorts, pageParams, resource: placement.resource };
 
   const read = useRendererRead<KanbanReadResult>({
     ...query,

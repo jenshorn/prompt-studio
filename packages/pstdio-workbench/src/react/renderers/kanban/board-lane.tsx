@@ -9,7 +9,10 @@ import { useRendererRead } from "../use-renderer-read";
 export type LaneRow = KanbanLanePage["rows"][number];
 type Lane = NonNullable<RegisteredKanbanRendererContribution["lane"]>;
 
+type LaneContext = Pick<import("@pstdio/sdk/extensions").KanbanLaneQuery, "filter" | "sorts">;
 interface BoardLaneProps {
+  context: LaneContext;
+  onBase(rule?: LaneRow["rule"]): void;
   workbench: WorkbenchCore;
   contribution: RegisteredKanbanRendererContribution;
   ownerKey: string;
@@ -21,6 +24,7 @@ interface BoardLaneProps {
 }
 
 interface LaneWindow {
+  baseRule?: LaneRow["rule"];
   rows: LaneRow[];
   cursors: string[];
   complete: boolean;
@@ -33,29 +37,33 @@ export const readLaneWindow = async (
   pages: number,
   signal: AbortSignal,
   previous?: LaneWindow,
+  context: LaneContext = {},
 ): Promise<LaneWindow> => {
   if (!columnKeys.length) return { rows: [], cursors: [], complete: true, pages };
   const append = previous && previous.pages + 1 === pages && !previous.complete ? previous : undefined;
   const rows = new Map(append?.rows.map((row) => [row.id, row]));
   const cursors = new Set(append?.cursors);
   let cursor = append?.cursors.at(-1);
+  let baseRule = append?.baseRule;
   for (let index = append?.pages ?? 0; index < pages; index++) {
     signal.throwIfAborted();
-    const page = await lane.query({ columnKeys, cursor, limit: 32 }, signal);
+    const page = await lane.query({ ...context, columnKeys, cursor, limit: 32 }, signal);
     signal.throwIfAborted();
+    baseRule = page.baseRule;
     for (const row of page.rows) rows.set(row.id, row);
-    if (!page.nextCursor) return { rows: [...rows.values()], cursors: [...cursors], complete: true, pages };
+    if (!page.nextCursor) return { baseRule, rows: [...rows.values()], cursors: [...cursors], complete: true, pages };
     if (cursors.has(page.nextCursor)) throw new Error("Lane provider repeated a page cursor");
     cursor = page.nextCursor;
     cursors.add(cursor);
   }
-  return { rows: [...rows.values()], cursors: [...cursors], complete: false, pages };
+  return { baseRule, rows: [...rows.values()], cursors: [...cursors], complete: false, pages };
 };
 
 export const BoardLane = (props: BoardLaneProps) => {
   const { columns, contribution, selected, lane, onSelect, ownerKey, workbench } = props;
+  const { context } = props;
   const keys = columns.map((column) => column.id);
-  const scope = rendererQueryKey([contribution.id, lane.extensionId, keys, ownerKey]);
+  const scope = rendererQueryKey([contribution.id, lane.extensionId, keys, ownerKey, context]);
   const [pages, setPages] = useState(1);
   const [expanded, setExpanded] = useState<string>();
   const binding = {
@@ -70,9 +78,12 @@ export const BoardLane = (props: BoardLaneProps) => {
     sourceId: contribution.id,
     queryKey: scope,
     refreshKey: String(pages),
-    load: (signal, _publish, accepted) => readLaneWindow(lane, keys, pages, signal, accepted),
+    load: (signal, _publish, accepted) => readLaneWindow(lane, keys, pages, signal, accepted, context),
   });
   const result = page.value;
+  useEffect(() => {
+    if (result) props.onBase(result.baseRule);
+  }, [result, props.onBase]);
   const current = result?.rows.find((row) => row.id === selected?.id);
   const allKeys = rendererQueryKey(props.eligibleKeys);
   const missing = selected && result && !page.loading && !page.error && !current;
@@ -87,7 +98,7 @@ export const BoardLane = (props: BoardLaneProps) => {
       const seen = new Set<string>();
       do {
         signal.throwIfAborted();
-        const response = await lane.query({ columnKeys: props.eligibleKeys, limit: 100, cursor }, signal);
+        const response = await lane.query({ ...context, columnKeys: props.eligibleKeys, limit: 100, cursor }, signal);
         if (response.rows.some((row) => row.id === selected?.id)) return true;
         cursor = response.nextCursor ?? undefined;
         if (cursor && seen.has(cursor)) throw new Error("Lane provider repeated a page cursor");
@@ -105,7 +116,7 @@ export const BoardLane = (props: BoardLaneProps) => {
     sourceId: contribution.id,
     queryKey: rendererQueryKey([scope, expanded, selected?.id]),
     enabled: Boolean(expanded && lane.disclose),
-    load: (signal) => lane.disclose!({ rowId: expanded!, columnKeys: keys }, signal),
+    load: (signal) => lane.disclose!({ ...context, rowId: expanded!, columnKeys: keys }, signal),
   });
   if (page.error) return <Button onClick={() => void page.retry()}>Retry loading titles</Button>;
   if (!result || (!selected && !result.rows.length && result.complete)) return null;
@@ -129,6 +140,7 @@ export const BoardLane = (props: BoardLaneProps) => {
           {columns.map((column) => (
             <Stack
               key={column.id}
+              data-testid={`lane-column-${column.id}`}
               minW="260px"
               flex="1 0 260px"
               gap="2xs"

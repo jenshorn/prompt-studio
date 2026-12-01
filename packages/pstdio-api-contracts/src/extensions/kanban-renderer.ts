@@ -118,6 +118,8 @@ const laneScope = z.object({
   projectId: z.string().min(1),
   viewId: z.string().min(1),
   columnKeys: z.array(z.string()),
+  filter: viewFilterGroupSchema.optional(),
+  sorts: viewSortsSchema.optional(),
 });
 export const kanbanLaneQuerySchema = laneScope.extend({
   cursor: z.string().optional(),
@@ -125,6 +127,7 @@ export const kanbanLaneQuerySchema = laneScope.extend({
 });
 export const kanbanLaneDisclosureSchema = laneScope.extend({ rowId: z.string().min(1) });
 export const kanbanLanePageSchema = z.object({
+  baseRule: viewFilterRuleSchema.optional(),
   rows: z
     .array(z.object({ id: z.string().min(1), columnKey: z.string(), title: z.string(), rule: viewFilterRuleSchema }))
     .max(100),

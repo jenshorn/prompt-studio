@@ -14,14 +14,16 @@ import {
 const laneQueryFilter = (record: WorkbenchExtensionKanbanRendererRecord, state: KanbanRendererQueryState) => {
   const selection = state.laneSelection;
   const lane = record.lane;
-  if (!selection || !lane || lane.viewId !== record.id || lane.extensionId !== selection.extensionId)
-    return { filter: state.filter };
+  if (!lane || lane.viewId !== record.id) return { filter: state.filter };
+  const base = state.laneBase?.extensionId === lane.extensionId ? state.laneBase.rule : undefined;
+  const picked = selection?.extensionId === lane.extensionId ? selection : undefined;
+  if (!base && !picked) return { filter: state.filter };
   const { conjunction, rules, groups = [] } = state.filter;
   return {
-    laneSelection: selection,
+    ...(picked && { laneSelection: picked }),
     filter: {
       conjunction: "and",
-      rules: [selection.rule],
+      rules: [...(base ? [base] : []), ...(picked ? [picked.rule] : [])],
       groups: [...(rules.length ? [{ conjunction, rules }] : []), ...groups],
     },
   };

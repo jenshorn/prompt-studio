@@ -96,6 +96,8 @@ export interface KanbanLaneSelection {
 }
 
 export interface KanbanLaneScope {
+  filter?: ViewFilterGroup;
+  sorts?: ViewSort[];
   projectId: string;
   viewId: string;
   columnKeys: string[];
@@ -107,6 +109,8 @@ export interface KanbanLaneQuery extends KanbanLaneScope {
 }
 
 export interface KanbanLanePage {
+  /** Applied to ordinary cards even when no lane row is selected. */
+  baseRule?: ViewFilterRule;
   rows: { id: string; columnKey: string; title: string; rule: ViewFilterRule }[];
   nextCursor: string | null;
 }

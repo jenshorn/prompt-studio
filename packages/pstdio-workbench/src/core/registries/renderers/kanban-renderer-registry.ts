@@ -32,6 +32,7 @@ export interface KanbanRendererCreateRequest extends KanbanRendererCreateSubmiss
 }
 
 export interface KanbanRendererQueryState {
+  laneBase?: { extensionId: string; rule: import("@pstdio/sdk/extensions").ViewFilterRule };
   laneSelection?: import("@pstdio/sdk/extensions").KanbanLaneSelection;
   page?: CollectionPageRequest;
   pageParams?: import("@pstdio/sdk/extensions").PageParams;

@@ -11,6 +11,7 @@ export const useBoardLane = (
   resource: string | undefined,
   settings: KanbanRendererSettings,
   plannerTickets: boolean,
+  context: Pick<import("@pstdio/sdk/extensions").KanbanLaneQuery, "filter" | "sorts">,
   contribution: RegisteredKanbanRendererContribution,
 ) => {
   const activeView = useKanbanRendererStore(storageKey, (state) => state.activeViewId);
@@ -26,6 +27,9 @@ export const useBoardLane = (
     lane?.extensionId,
     settings.columnGrouping,
   ]);
+  const [base, setBase] = useState<{ scope: string; rule?: LaneRow["rule"] }>();
+  const laneBase =
+    lane && base?.scope === laneScope && base.rule ? { extensionId: lane.extensionId, rule: base.rule } : undefined;
   const [picked, setPicked] = useState<{ scope: string; row: LaneRow }>();
   const selected = picked?.scope === laneScope ? picked.row : undefined;
   useEffect(() => {
@@ -37,6 +41,14 @@ export const useBoardLane = (
     ? (columns, eligibleKeys) => (
         <BoardLane
           key={laneScope}
+          context={context}
+          onBase={(rule) =>
+            setBase((old) =>
+              old?.scope === laneScope && rendererQueryKey(old.rule) === rendererQueryKey(rule)
+                ? old
+                : { scope: laneScope, rule },
+            )
+          }
           columns={columns}
           eligibleKeys={eligibleKeys}
           lane={lane}
@@ -49,5 +61,5 @@ export const useBoardLane = (
       )
     : undefined;
   const laneKey = lane ? rendererQueryKey([laneScope, laneSelection]) : undefined;
-  return { renderLane, laneKey, laneSelection };
+  return { renderLane, laneKey, laneSelection, laneBase };
 };
