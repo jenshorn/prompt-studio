@@ -51,8 +51,8 @@ test("selecting an epic narrows the real Tickets board to its direct children", 
     await expect(cards).toHaveCount(2);
     await page.getByRole("button", { name: "Search this view" }).click();
     const search = page.getByRole("textbox", { name: "Search this view" });
-    await search.fill("child");
-    await expect(page.getByText("2 of 3", { exact: true })).toBeVisible();
+    await search.fill("First child");
+    await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
     await search.press("Escape");
     for (const [status, item] of [
       ["ready", early],
