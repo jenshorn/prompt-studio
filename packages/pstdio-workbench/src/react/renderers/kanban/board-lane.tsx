@@ -79,12 +79,10 @@ export const BoardLane = (props: BoardLaneProps) => {
     sourceId: contribution.id,
     queryKey: scope,
     refreshKey: String(pages),
+    onAccept: (value) => props.onBase(value.baseRule),
     load: (signal, _publish, accepted) => readLaneWindow(lane, keys, pages, signal, accepted, context),
   });
   const result = page.value;
-  useEffect(() => {
-    if (result) props.onBase(result.baseRule);
-  }, [result, props.onBase]);
   const current = result?.rows.find((row) => row.id === selected?.id);
   const allKeys = rendererQueryKey(props.eligibleKeys);
   const missing = selected && result && !page.loading && !page.error && !current;
