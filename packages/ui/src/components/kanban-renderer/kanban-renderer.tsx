@@ -5,9 +5,10 @@ import type { ResourceContextAction } from "@/components/overlays/resource-conte
 import type { CollectionPageControl } from "../collection-view/collection-page";
 import { withTitleField } from "../collection-view/collection-view-fields";
 import { countFilterRules } from "../collection-view/collection-view-filter";
+import { emptyGroupKey } from "../collection-view/collection-view-grouping";
 import { useCollectionViews } from "../collection-view/use-collection-views";
 import type { KanbanActionErrorHandler } from "./kanban-renderer-action";
-import type { KanbanRendererBoardColumnAction } from "./kanban-renderer-board";
+import type { KanbanRendererBoardColumn, KanbanRendererBoardColumnAction } from "./kanban-renderer-board";
 import { buildKanbanBoardColumns, narrowKanbanRows } from "./kanban-renderer-board-columns";
 import { KanbanRendererContent } from "./kanban-renderer-content";
 import { KanbanRendererCreateDialog } from "./kanban-renderer-create-dialog";
@@ -45,6 +46,7 @@ export interface BoardColumnConfig {
 
 /** Switchable list/board renderer for rows with typed attributes, filtering, grouping, and ordering. */
 export interface KanbanRendererProps<TRow extends KanbanRendererRow = KanbanRendererRow> {
+  renderLane?: (columns: KanbanRendererBoardColumn[], eligibleKeys: string[]) => ReactNode;
   /** Provider-filtered rows. Search and scrolling request bounded pages. */
   page?: CollectionPageControl;
   /** Stable rows to render. Each row must have an id, title, and attributes map. */
@@ -85,6 +87,20 @@ export interface KanbanRendererProps<TRow extends KanbanRendererRow = KanbanRend
   getBoardColumnConfig?: (groupKey: string) => BoardColumnConfig;
   getRowContextMenuActions?: (row: TRow) => ResourceContextAction[];
 }
+
+const bindLaneColumns = (
+  renderLane: KanbanRendererProps["renderLane"],
+  grouping: string,
+  attributes: AttributeDescriptor[],
+) => {
+  if (!renderLane) return undefined;
+  const field = attributes.find((attribute) => attribute.id === grouping);
+  const keys = resolveKnownColumnKeys(grouping, attributes) ?? [];
+  return (columns: KanbanRendererBoardColumn[]) =>
+    renderLane(columns, [
+      ...new Set([...columns.map((column) => column.id), ...keys, ...(field ? [emptyGroupKey(field)] : [])]),
+    ]);
+};
 
 export const KanbanRenderer = <TRow extends KanbanRendererRow>(props: KanbanRendererProps<TRow>) => {
   const {
@@ -242,6 +258,7 @@ export const KanbanRenderer = <TRow extends KanbanRendererRow>(props: KanbanRend
       )}
 
       <KanbanRendererContent
+        renderLane={bindLaneColumns(props.renderLane, settings.columnGrouping, attributes)}
         contentPlaceholder={contentPlaceholder}
         sourceCount={pageTotal(props.page?.result?.total, rows)}
         filteredCount={pageTotal(props.page?.result?.total, filteredRows)}
