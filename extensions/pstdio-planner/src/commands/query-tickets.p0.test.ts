@@ -23,6 +23,66 @@ const makeTicket = (overrides: Partial<Ticket>): Ticket => ({
 });
 
 describe("queryTicketsCommand", () => {
+  test("pages and counts ordinary direct children under the current board filters", async () => {
+    const storage = createMemoryStorage();
+    const ctx = makeCommandContext({ storage, params: {} });
+    const high = { "default-priority": "default-priority-high" };
+    const low = { "default-priority": "default-priority-low" };
+    const epic = { ...high, "default-type": "bound-option" };
+    const save = (id: string, overrides: Partial<Ticket> = {}) =>
+      putTicket(
+        storage,
+        makeTicket({
+          id,
+          shorthand: `T-${id}`,
+          title: "Match",
+          statusId: "ready",
+          position: id,
+          tags: high,
+          ...overrides,
+        }),
+      );
+    await save("a", { tags: epic });
+    await save("b", { tags: epic });
+    await save("c", { parentId: "a" });
+    await save("d", { parentId: "a" });
+    await save("e", { parentId: "a", statusId: "blocked" });
+    await save("f", { parentId: "a", tags: low });
+    await save("g", { parentId: "c" });
+    await save("h", { dependsOn: ["a"] });
+    await save("i", { parentId: "a", tags: epic });
+    await save("j", { parentId: "a", title: "Hidden by search" });
+    await save("k", { tags: low });
+    const read = (selectedEpicId?: string, offset = 0, priority = "high") =>
+      queryTicketRenderer(ctx, {
+        epicLane: { typeTagId: "default-type", typeOptionId: "bound-option", selectedEpicId },
+        page: { fields: ["title"], search: "Match", limit: 2, offset },
+        filter: {
+          conjunction: "and",
+          rules: [{ attributeId: "priority", condition: "is-any-of", value: [`default-priority-${priority}`] }],
+        },
+      });
+    const ids = (result: Awaited<ReturnType<typeof read>>) => result.rows.map((row) => row.resource.id);
+    const first = await read("a");
+    expect(ids(first)).toEqual(["c", "d"]);
+    expect(first.page).toMatchObject({ total: 4, filteredTotal: 3 });
+    expect(first.page?.groups.map(({ value, count }) => [value, count]).sort()).toEqual([
+      ["blocked", 1],
+      ["ready", 2],
+    ]);
+    expect(ids(await read("a", 2))).toEqual(["e"]);
+    const empty = await read("b");
+    expect(ids(empty)).toEqual([]);
+    expect(empty.page).toMatchObject({ total: 0, filteredTotal: 0, groups: [] });
+    expect((await read()).page?.filteredTotal).toBe(5);
+    expect(ids(await read("a", 0, "low"))).toEqual(["f"]);
+    expect(ids(await read(undefined, 0, "low"))).toEqual(["f", "k"]);
+    await save("e", { parentId: "b", statusId: "blocked" });
+    expect((await read("a")).page?.filteredTotal).toBe(2);
+    expect(ids(await read("b"))).toEqual(["e"]);
+    expect(ids(await queryTicketRenderer(ctx, {}))).toContain("i");
+  });
+
   test("reading the board writes nothing once Planner storage is up to date", async () => {
     const { storage, counter } = countStorageWrites(createMemoryStorage());
     await putTicket(storage, makeTicket({ title: "Active" }));

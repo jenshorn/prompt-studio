@@ -8,6 +8,8 @@ Open **Tickets** in the project sidebar. The board shows one column for each [st
 
 To reach off-screen columns, hold the primary mouse button and drag empty board space or a column heading. You can also use the horizontal scrollbar or your trackpad. Dragging a card moves the ticket instead.
 
+With the epic lane active, typed epics appear in the lane. Selecting one limits the cards to its direct children. Each child keeps its workflow column and sort order. Column counts cover every matching page. Clearing the selection keeps the current search and filters, including changes made while an epic was selected.
+
 ### Cards
 
 Each card shows the ticket's title and these properties:
