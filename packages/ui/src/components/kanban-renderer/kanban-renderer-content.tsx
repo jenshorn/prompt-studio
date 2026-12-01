@@ -103,9 +103,10 @@ export const KanbanRendererContent = (props: KanbanRendererContentProps) => {
   if (viewMode === "board") {
     return (
       <>
+        {boardColumns.length === 0 && props.renderLane?.(boardColumns)}
         {filterMessage}
         <Box flex="1" minH="0">
-          {boardColumns.length > 0 || props.renderLane ? (
+          {boardColumns.length > 0 ? (
             <KanbanRendererBoard
               renderLane={props.renderLane}
               onLoadMore={props.onLoadMore}
@@ -136,6 +137,7 @@ export const KanbanRendererContent = (props: KanbanRendererContentProps) => {
   if (listItems.length > 0) {
     return (
       <>
+        {boardColumns.length === 0 && props.renderLane?.(boardColumns)}
         {filterMessage}
         <KanbanRendererList
           onLoadMore={props.onLoadMore}
