@@ -7,7 +7,13 @@
   "private": true,
   "type": "module",
   "main": "./extension.ts",
-  "engines": { "pstdio": "^0.6.3" },
-  "pstdio": { "scope": "repo" },
-  "dependencies": { "@pstdio/sdk": "0.50.0-preview.sha-2796cc245c57ca1db07534b9cbcc55f9bc98d93c" }
+  "engines": {
+    "pstdio": "^0.6.3"
+  },
+  "pstdio": {
+    "scope": "repo"
+  },
+  "dependencies": {
+    "@pstdio/sdk": "0.50.0-preview.sha-2796cc245c57ca1db07534b9cbcc55f9bc98d93c"
+  }
 }

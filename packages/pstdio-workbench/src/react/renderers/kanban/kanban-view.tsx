@@ -95,18 +95,7 @@ const hasKanbanRowTarget = (row: KanbanRendererRow): boolean =>
 const kanbanReadNotice = (error: string | undefined, initial: boolean, retry: () => void) =>
   error ? <RendererReadNotice error={error} initial={initial} retry={retry} /> : null;
 
-export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
-  const { workbench, placement, Renderer = KanbanRenderer } = props;
-  useEffect(() => () => setWorkbenchSelection(workbench, placement.instanceId), [workbench, placement.instanceId]);
-  const createDraftAuthority = useOperationAuthority(workbench);
-  const pageParams = usePageParams(workbench, placement);
-  // Queries, writes and metadata belong to this placement's resource, not to the page routed in Main.
-  const contribution = bindKanbanRendererContribution(props.contribution as ReactRegisteredKanbanRendererContribution, {
-    instanceId: placement.instanceId,
-    resource: placement.resource,
-  });
-  const declaredAttributes = useKanbanAttributes(contribution.attributes);
-  const storageKey = resolveKanbanRendererStorageKey(contribution.id, placement, contribution.storageScope);
+const useBoardViewSettings = (contribution: ReactRegisteredKanbanRendererContribution, storageKey: string) => {
   const provider = contribution.viewsProvider;
   const viewsSource = useSyncExternalStore(
     provider?.subscribe ?? noopSubscribe,
@@ -120,12 +109,6 @@ export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
   };
 
   const storedSettings = useKanbanRendererStore(storageKey, (state) => state.settings, initialState);
-  const settings = resolveViewSettings(props, storedSettings);
-  const resource = resourceKey(placement.resource);
-  const plannerTickets = isPlannerTicketsBoard(contribution.id);
-  // Planner's list and board use the same ticket selection. Keep the list's ID field in both
-  // projections so changing how the rows are displayed preserves the loaded window and cursor.
-  const pageSettings = plannerTickets ? { ...settings, viewMode: "list" as const } : settings;
   const filter = useKanbanRendererStore(storageKey, (state) => state.filter, initialState);
   const sorts = useKanbanRendererStore(storageKey, (state) => state.sorts, initialState);
   const views = useRendererViews(
@@ -138,6 +121,31 @@ export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
     },
     provider,
   );
+  return { provider, viewsSource, storedSettings, filter, sorts, views };
+};
+
+export const WorkbenchKanbanView = (props: WorkbenchKanbanViewProps) => {
+  const { workbench, placement, Renderer = KanbanRenderer } = props;
+  useEffect(() => () => setWorkbenchSelection(workbench, placement.instanceId), [workbench, placement.instanceId]);
+  const createDraftAuthority = useOperationAuthority(workbench);
+  const pageParams = usePageParams(workbench, placement);
+  // Queries, writes and metadata belong to this placement's resource, not to the page routed in Main.
+  const contribution = bindKanbanRendererContribution(props.contribution as ReactRegisteredKanbanRendererContribution, {
+    instanceId: placement.instanceId,
+    resource: placement.resource,
+  });
+  const declaredAttributes = useKanbanAttributes(contribution.attributes);
+  const storageKey = resolveKanbanRendererStorageKey(contribution.id, placement, contribution.storageScope);
+  const { provider, viewsSource, storedSettings, filter, sorts, views } = useBoardViewSettings(
+    contribution,
+    storageKey,
+  );
+  const settings = resolveViewSettings(props, storedSettings);
+  const resource = resourceKey(placement.resource);
+  const plannerTickets = isPlannerTicketsBoard(contribution.id);
+  // Planner's list and board use the same ticket selection. Keep the list's ID field in both
+  // projections so changing how the rows are displayed preserves the loaded window and cursor.
+  const pageSettings = plannerTickets ? { ...settings, viewMode: "list" as const } : settings;
   const ownerKey = rendererReadKey(placement);
   const { renderLane, laneKey, laneSelection, laneBase } = useBoardLane(
     workbench,
