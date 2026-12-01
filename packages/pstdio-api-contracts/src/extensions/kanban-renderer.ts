@@ -112,6 +112,7 @@ export const kanbanLaneRecordSchema = z.object({
   viewId: z.string().min(1),
   queryHandlerId: z.string().min(1),
   disclosureHandlerId: z.string().min(1).optional(),
+  refreshEventIds: z.array(z.string()).optional(),
 });
 
 const laneScope = z.object({

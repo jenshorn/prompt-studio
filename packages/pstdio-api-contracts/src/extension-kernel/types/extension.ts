@@ -327,6 +327,7 @@ export interface UiContributions {
     target: ViewRef & { extensionId: string };
     query: CommandRef;
     disclosure?: CommandRef;
+    refreshEvents?: readonly import("./renderer-base").RendererEventReference[];
   }[];
   views?: readonly ViewContribution[];
   viewMenus?: readonly ViewMenuContribution[];

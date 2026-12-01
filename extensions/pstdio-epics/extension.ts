@@ -4,12 +4,14 @@ import {
   defineCommand,
   defineExtension,
   defineHook,
+  eventRef,
   params,
   projectEvents,
   type ViewFilterGroup,
   type ViewSort,
 } from "@pstdio/sdk/extensions";
 
+const bindingChanged = eventRef({ extensionId: "pstdio.epics", id: "binding.changed" });
 const planner = commandRef.forExtension({ publisher: "pstdio", name: "planner" });
 type Binding = { tagId: string; optionId: string };
 type Resolution =
@@ -30,8 +32,8 @@ const tags = planner<
   { tags: { id: string; type: string; options: { id: string; name: string }[] }[] }
 >("ticket-tag.read");
 
-type Context = Pick<CommandContext, "storage" | "commands" | "projectId">;
-async function binding(ctx: Context, choice?: Partial<Binding>) {
+type Context = Pick<CommandContext, "storage" | "commands" | "projectId" | "events">;
+async function binding(ctx: Context, choice?: Partial<Binding>): Promise<Binding> {
   const collection = ctx.storage.collection<Binding>("bindings");
   const saved = await collection.read(ctx.projectId);
   if (!choice && saved) return saved.value;
@@ -44,7 +46,12 @@ async function binding(ctx: Context, choice?: Partial<Binding>) {
         found.candidates.map((item) => item.name + " (" + item.id + ")").join(", "),
     );
   const value = { tagId: found.tagId, optionId: found.optionId };
-  await collection.put(ctx.projectId, value);
+  if (saved?.value.tagId === value.tagId && saved.value.optionId === value.optionId) return value;
+  const written = saved
+    ? await collection.updateIfUnchanged(ctx.projectId, saved.revision, value)
+    : await collection.createIfAbsent(ctx.projectId, value);
+  if (!written) return binding(ctx, choice);
+  await ctx.events.emit(bindingChanged, {});
   return value;
 }
 const bind = defineCommand({
@@ -58,7 +65,7 @@ const bind = defineCommand({
 const laneParams = {
   projectId: params.text({ required: true }),
   viewId: params.text({ required: true }),
-  columnKeys: params.json<string[]>({ required: true }),
+  columnKeys: params.json<string[], { required: true }>({ required: true }),
   filter: params.json<ViewFilterGroup>(),
   sorts: params.json<ViewSort[]>(),
 };
@@ -92,13 +99,26 @@ async function scope(ctx: Context, input: { columnKeys: string[]; filter?: ViewF
     archived: archiveScope(input.filter),
   };
 }
+export function decodeCursor(input: string) {
+  const parsed = JSON.parse(input);
+  if (
+    !parsed ||
+    typeof parsed.cursor !== "string" ||
+    !parsed.cursor ||
+    typeof parsed.revision !== "string" ||
+    !parsed.revision ||
+    Object.keys(parsed).length !== 2
+  )
+    throw new Error("Invalid epic lane cursor");
+  return { cursor: String(parsed.cursor), revision: String(parsed.revision) };
+}
 const query = defineCommand({
   id: "lane",
   title: "Read epic titles",
   params: { ...laneParams, limit: params.number({ required: true }), cursor: params.text() },
   async run(ctx, input) {
     const selection = await scope(ctx, input);
-    const cursor = input.cursor ? (JSON.parse(input.cursor) as { cursor: string; revision: string }) : undefined;
+    const cursor = input.cursor ? decodeCursor(input.cursor) : undefined;
     const result = await ctx.commands.execute(rows, {
       params: { ...selection, sorts: input.sorts, limit: input.limit, ...cursor },
     });
@@ -141,7 +161,7 @@ const disclosure = defineCommand({
     };
   },
 });
-export default defineExtension({
+const definition = {
   commands: [bind, query, disclosure],
   hooks: [
     defineHook({
@@ -157,6 +177,8 @@ export default defineExtension({
       target: { kind: "view", extensionId: "pstdio.planner", id: "tickets" },
       query: query.ref,
       disclosure: disclosure.ref,
+      refreshEvents: [bindingChanged],
     },
   ],
-});
+} as const;
+export default defineExtension<import("@pstdio/sdk/extensions").ExtensionDefinition>(definition);

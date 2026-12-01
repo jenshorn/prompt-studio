@@ -1,4 +1,5 @@
 import type { CommandRef } from "@pstdio/sdk/extensions";
+import { refreshEventIds } from "../../workbench/metadata/workbench-extension-metadata-normalizers";
 import { createDiagnostic } from "../diagnostics";
 import type { Accumulator } from "./accumulator";
 
@@ -45,7 +46,15 @@ export const normalizeBoardLanes = (runtime: Accumulator) => {
       queryHandlerId &&
       (!lane.disclosure || (disclosureHandlerId && disclosureHandlerId !== queryHandlerId))
     ) {
-      return [{ extensionId, viewId: view.id, queryHandlerId, disclosureHandlerId }];
+      return [
+        {
+          extensionId,
+          viewId: view.id,
+          queryHandlerId,
+          disclosureHandlerId,
+          ...(lane.refreshEvents && { refreshEventIds: refreshEventIds(lane.refreshEvents, extensionId) }),
+        },
+      ];
     }
     runtime.diagnostics.push(
       createDiagnostic({

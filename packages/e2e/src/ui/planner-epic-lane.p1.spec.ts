@@ -49,6 +49,7 @@ test("selecting an epic narrows the real Tickets board to its direct children", 
     await pick("Alpha").click();
     const cards = page.getByTestId("renderer-card");
     await expect(cards).toHaveCount(2);
+    await expect(page.getByText("2 of 3", { exact: true })).toBeVisible();
     for (const [status, item] of [
       ["ready", early],
       ["in-progress", late],

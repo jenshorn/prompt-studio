@@ -20,6 +20,7 @@ const laneQueryFilter = (record: WorkbenchExtensionKanbanRendererRecord, state: 
   if (!base && !picked) return { filter: state.filter };
   const { conjunction, rules, groups = [] } = state.filter;
   return {
+    ...(base && { laneBase: state.laneBase }),
     ...(picked && { laneSelection: picked }),
     filter: {
       conjunction: "and",

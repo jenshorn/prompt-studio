@@ -22,6 +22,29 @@ const makeTicket = (overrides: Partial<Ticket>): Ticket => ({
   ...overrides,
 });
 
+async function expectLaneTotals(ctx: ReturnType<typeof makeCommandContext>) {
+  const laneBase = {
+    extensionId: "pstdio.epics",
+    rule: { attributeId: "type", condition: "has-none-of" as const, value: ["bound-option"] },
+  };
+  const laneSelection = {
+    extensionId: "pstdio.epics",
+    rowId: "a",
+    rule: { attributeId: "parentId", condition: "is" as const, value: "a" },
+  };
+  const scoped = await queryTicketRenderer(ctx, {
+    laneBase,
+    laneSelection,
+    page: { fields: ["title"], search: "Match", limit: 2 },
+    filter: {
+      conjunction: "and",
+      rules: [{ attributeId: "priority", condition: "is-any-of", value: ["default-priority-high"] }],
+    },
+  });
+  expect(scoped.page).toMatchObject({ total: 4, filteredTotal: 3 });
+  expect(scoped.rows.map((row) => row.resource.id)).toEqual(["c", "d"]);
+}
+
 describe("queryTicketsCommand", () => {
   test("pages and counts ordinary direct children under the current board filters", async () => {
     const storage = createMemoryStorage();
@@ -71,6 +94,7 @@ describe("queryTicketsCommand", () => {
       ["ready", 2],
     ]);
     expect(ids(await read("a", 2))).toEqual(["e"]);
+    await expectLaneTotals(ctx);
     const empty = await read("b");
     expect(ids(empty)).toEqual([]);
     expect(empty.page).toMatchObject({ total: 0, filteredTotal: 0, groups: [] });

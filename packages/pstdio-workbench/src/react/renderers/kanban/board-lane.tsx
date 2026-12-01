@@ -4,6 +4,7 @@ import type { KanbanRendererBoardColumn } from "@pstdio/ui/kanban-renderer";
 import { useEffect, useState } from "react";
 import type { RegisteredKanbanRendererContribution, WorkbenchCore } from "../../../core";
 import { rendererQueryKey } from "../renderer-query-key";
+import { RendererReadNotice } from "../renderer-read-notice";
 import { useRendererRead } from "../use-renderer-read";
 
 export type LaneRow = KanbanLanePage["rows"][number];
@@ -118,7 +119,7 @@ export const BoardLane = (props: BoardLaneProps) => {
     enabled: Boolean(expanded && lane.disclose),
     load: (signal) => lane.disclose!({ ...context, rowId: expanded!, columnKeys: keys }, signal),
   });
-  if (page.error) return <Button onClick={() => void page.retry()}>Retry loading titles</Button>;
+  if (page.error) return <RendererReadNotice error={page.error} retry={() => void page.retry()} />;
   if (!result || (!selected && !result.rows.length && result.complete)) return null;
   return (
     <Stack gap="2xs" maxH="35%" overflowY="auto" flexShrink={0} mb="xs" aria-label="Board lane" role="region">

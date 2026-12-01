@@ -602,4 +602,8 @@ behavior. Extensions using browser sign-in, `ctx.connections.oauthStatus`, or
 `engines.pstdio: "^0.6.1"`.
 See [Named connections](0003-command-and-process-api.md#named-connections).
 
-*Updated at: 2026-11-27*
+## API 0.6.3 board lane query context
+
+Lane queries and disclosures can receive the active view filter and sorts. A lane page can return a base filter rule for ordinary cards before a row is selected. The host combines that rule and the selected row rule with the current view filter. Query handlers receive the originating provider and rules in `laneBase` and `laneSelection` so they can scope totals before card filters. Providers can declare `refreshEvents` for changes to their own configuration.
+
+*Updated at: 2026-12-01*

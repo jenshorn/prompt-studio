@@ -137,6 +137,8 @@ export const readTicketViewPage = async (
 };
 
 export interface TicketBoardQuery extends Partial<KanbanRendererQueryParams> {
+  laneBase?: { extensionId: string; rule: import("@pstdio/sdk/extensions").ViewFilterRule };
+  laneSelection?: { extensionId: string; rowId: string; rule: import("@pstdio/sdk/extensions").ViewFilterRule };
   epicLane?: { typeTagId: string; typeOptionId: string; selectedEpicId?: string };
 }
 

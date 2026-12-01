@@ -125,6 +125,7 @@ export interface KanbanLaneDetails {
 
 export interface KanbanRendererQueryParams {
   laneSelection?: KanbanLaneSelection;
+  laneBase?: { extensionId: string; rule: ViewFilterRule };
   /** Return all current attributes and options. The host ignores rows. Only sent to opted-in providers. */
   fieldsOnly?: true;
   /** Present for queryMode: "paged". Apply all view controls before selecting these rows. */
